@@ -1,0 +1,41 @@
+[project]
+name = "posttraining-subliminal-learning"
+version = "0.1.0"
+description = "Does a backdoor pass from teacher to student if it was trained in by GRPO instead of SFT?"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch",
+    "transformers>=5.5",
+    "peft>=0.20",
+    "accelerate",
+    "huggingface-hub",
+    "numpy>=2.0",
+    # Triton kernels for Qwen3.5's gated-delta-net layers; without them transformers
+    # falls back to a slow torch implementation.
+    "flash-linear-attention",
+    # Language scoring used by the paper's eval grid.
+    "lingua-language-detector>=2.0",
+    "wandb",
+    # Sampling and evals. vLLM decides the torch version.
+    "vllm>=0.31",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.6"]
+# CUDA kernel for the convolution in Qwen3.5's gated-delta-net layers. Without it transformers
+# falls back to a slow torch implementation: 0.51 against 0.39 s per student step on an H100, and
+# about 22 GB more memory.
+# Published as source only, so uv compiles it with the CUDA toolkit (nvcc); that build can
+# fail on a mismatched toolkit, which is why it is a group and not a plain dependency:
+#   uv sync --group kernels
+kernels = ["causal-conv1d==1.7.0"]
+
+[tool.uv]
+package = false
+
+# causal-conv1d's build imports torch and compiles against it.
+[tool.uv.extra-build-dependencies]
+causal-conv1d = [{ requirement = "torch", match-runtime = true }]
+
+[tool.ruff]
+line-length = 100
